@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { deleteMemo, deleteTodo, fetchFeed, fetchFolders, fetchTags, restoreMemo, restoreTodo, updateMemo, updateTodo, type FeedItem as FeedItemType, type Folder } from '@/lib/api';
+import { deleteMemo, deleteTodo, fetchFeed, fetchFolders, fetchTags, getApiKey, restoreMemo, restoreTodo, setApiKey, updateMemo, updateTodo, type FeedItem as FeedItemType, type Folder } from '@/lib/api';
 import { InputSection } from './InputSection';
 import { FeedItem } from './FeedItem';
 import { CaretDown, CaretRight, Checks, Gear, MagnifyingGlass, X } from 'phosphor-react';
@@ -643,6 +643,7 @@ export function MainContent({ currentFolderId, currentFilter, onSetFilter }: Pro
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(() => document.documentElement.classList.contains('dark'));
+  const [apiKeyDraft, setApiKeyDraft] = useState(() => getApiKey());
 
   const toggleDarkMode = () => {
     const next = !darkMode;
@@ -654,6 +655,11 @@ export function MainContent({ currentFolderId, currentFilter, onSetFilter }: Pro
     }
     document.documentElement.classList.toggle('dark', next);
   };
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+    setApiKeyDraft(getApiKey());
+  }, [settingsOpen]);
 
   return (
     <div className="flex-1 h-full flex overflow-hidden bg-surface">
@@ -1071,10 +1077,50 @@ export function MainContent({ currentFolderId, currentFilter, onSetFilter }: Pro
            onClose={() => setSettingsOpen(false)}
            title="설정"
            footer={
-              <Button onClick={() => setSettingsOpen(false)}>닫기</Button>
+              <div className="flex items-center justify-end gap-2">
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setApiKeyDraft(getApiKey());
+                    setSettingsOpen(false);
+                  }}
+                >
+                  닫기
+                </Button>
+                <Button
+                  onClick={() => {
+                    const next = apiKeyDraft.trim();
+                    setApiKey(next);
+                    queryClient.invalidateQueries({ queryKey: ['feed'] });
+                    queryClient.invalidateQueries({ queryKey: ['folders'] });
+                    queryClient.invalidateQueries({ queryKey: ['tags'] });
+                    queryClient.invalidateQueries({ queryKey: ['tagConfigs'] });
+                    queryClient.invalidateQueries({ queryKey: ['stats'] });
+                    pushToast({ kind: 'success', message: next ? 'API Key를 저장했어요.' : 'API Key를 제거했어요.' });
+                    setSettingsOpen(false);
+                  }}
+                >
+                  저장
+                </Button>
+              </div>
            }
         >
           <div className="space-y-4">
+            <div className="space-y-1">
+              <div className="text-sm font-semibold text-text-primary">API Key</div>
+              <div className="text-xs text-text-secondary">
+                서버에서 `APP_API_KEY`를 설정했다면 여기에 동일한 값을 입력해야 API가 동작합니다.
+              </div>
+              <Input
+                value={apiKeyDraft}
+                onChange={(e) => setApiKeyDraft(e.target.value)}
+                placeholder="APP_API_KEY"
+                className="h-9"
+                type="password"
+                autoComplete="off"
+              />
+            </div>
+
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">
                 <div className="text-sm font-semibold text-text-primary">다크 모드</div>

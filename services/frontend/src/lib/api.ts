@@ -8,7 +8,7 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem(STORAGE_KEY);
+  const token = (localStorage.getItem(STORAGE_KEY) || '').trim();
   if (token) {
     config.headers['X-API-Key'] = token;
   }
@@ -16,11 +16,12 @@ api.interceptors.request.use((config) => {
 });
 
 export const setApiKey = (key: string) => {
-  if (key) localStorage.setItem(STORAGE_KEY, key);
+  const clean = key.trim();
+  if (clean) localStorage.setItem(STORAGE_KEY, clean);
   else localStorage.removeItem(STORAGE_KEY);
 };
 
-export const getApiKey = () => localStorage.getItem(STORAGE_KEY) || '';
+export const getApiKey = () => (localStorage.getItem(STORAGE_KEY) || '').trim();
 
 export type ListParams = Record<string, string | number | boolean | null | undefined>;
 

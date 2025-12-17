@@ -44,9 +44,10 @@ docker compose up -d
 ## 설정(.env)
 
 - `APP_PORT`: 서비스 포트(기본 `8088`)
-- `APP_API_KEY`: API Key(권장, UI에서도 설정 필요)
+- `APP_API_KEY`: API Key(권장)
 - `TRASH_RETENTION_DAYS`: 휴지통 자동 영구삭제(기본 `15`)
 - `APP_TIMEZONE` / `TZ`: 통계(/api/stats) 기준 타임존(기본 `Asia/Seoul`)
+  - `GOORM_UI_SET_API_KEY_COOKIE`: `APP_API_KEY`가 있을 때 UI 접속 시 쿠키로 자동 설정(기본 `true`)
 
 ## 업데이트
 
@@ -104,3 +105,11 @@ WSL에서 `docker compose` 관련 에러가 나면, Docker Desktop의 WSL 통합
 1) Docker Desktop → Settings → Resources → WSL Integration 활성화  
 2) `wsl --shutdown` 후 재시도  
 3) 필요 시(Ubuntu): `sudo apt update && sudo apt install docker-compose-v2 docker-buildx`
+
+### API가 401(Unauthorized)로 실패할 때
+
+`APP_API_KEY`를 설정한 경우, 기본적으로 UI 접속 시 쿠키로 자동 설정되어 401이 나지 않아야 합니다.
+
+- 만약 401이 계속 뜬다면:
+  - 브라우저에서 `goorm_api_key` 쿠키가 차단되었는지 확인(사파리/강한 프라이버시 설정 등)
+  - 또는 UI 우측 상단 `설정(⚙)` → `API Key` 입력 → `저장`

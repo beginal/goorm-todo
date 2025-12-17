@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, FastAPI, File, HTTPException, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.security.api_key import APIKeyHeader
 from fastapi.staticfiles import StaticFiles
 
@@ -37,11 +37,12 @@ from schemas import (
 api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 
-def _require_api_key(api_key: str | None = Depends(api_key_header)) -> None:
+def _require_api_key(request: Request, api_key: str | None = Depends(api_key_header)) -> None:
     expected = os.getenv("APP_API_KEY")
     if not expected:
         return
-    if api_key != expected:
+    candidate = api_key or request.cookies.get("goorm_api_key")
+    if candidate != expected:
         raise HTTPException(status_code=401, detail="Invalid API key")
 
 
@@ -82,6 +83,39 @@ frontend_dir = Path(os.getenv("FRONTEND_DIST_DIR") or os.path.join(os.path.dirna
 uploads_dir = os.getenv("UPLOAD_DIR", "/data/uploads")
 os.makedirs(uploads_dir, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=uploads_dir), name="uploads")
+
+@app.middleware("http")
+async def _ui_api_key_cookie(request: Request, call_next):  # type: ignore[no-untyped-def]
+    response = await call_next(request)
+
+    expected = (os.getenv("APP_API_KEY") or "").strip()
+    if not expected:
+        return response
+
+    enabled = (os.getenv("GOORM_UI_SET_API_KEY_COOKIE", "true") or "").strip().lower()
+    if enabled not in {"1", "true", "t", "yes", "y", "on"}:
+        return response
+
+    path = request.url.path
+    if path.startswith("/api") or path.startswith("/uploads") or path.startswith("/docs") or path.startswith("/openapi"):
+        return response
+
+    content_type = (response.headers.get("content-type") or "").lower()
+    if "text/html" not in content_type:
+        return response
+
+    if request.cookies.get("goorm_api_key") == expected:
+        return response
+
+    response.set_cookie(
+        "goorm_api_key",
+        expected,
+        httponly=True,
+        samesite="lax",
+        secure=(request.url.scheme == "https"),
+        path="/",
+    )
+    return response
 
 
 @app.on_event("startup")
