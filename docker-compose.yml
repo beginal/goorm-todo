@@ -16,29 +16,3 @@ services:
       APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Seoul}
     volumes:
       - ./data:/data
-
-  worker:
-    profiles: ["worker"]
-    build:
-      context: .
-      dockerfile: services/app/Dockerfile.prod
-    restart: unless-stopped
-    command: ["python", "worker.py"]
-    environment:
-      SQLITE_PATH: /data/app.db
-      UPLOAD_DIR: /data/uploads
-      APP_API_KEY: ${APP_API_KEY:-}
-      APP_BASE_URL: http://app:8000
-      SYNC_INTERVAL_SECONDS: ${SYNC_INTERVAL_SECONDS:-300}
-      TICKTICK_ENABLED: ${TICKTICK_ENABLED:-false}
-      TICKTICK_SYNC_DIRECTION: ${TICKTICK_SYNC_DIRECTION:-pull}
-      TICKTICK_CALDAV_URL: ${TICKTICK_CALDAV_URL:-}
-      TICKTICK_USERNAME: ${TICKTICK_USERNAME:-}
-      TICKTICK_PASSWORD: ${TICKTICK_PASSWORD:-}
-      TRASH_RETENTION_DAYS: ${TRASH_RETENTION_DAYS:-15}
-      TZ: ${TZ:-Asia/Seoul}
-      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Seoul}
-    volumes:
-      - ./data:/data
-    depends_on:
-      - app

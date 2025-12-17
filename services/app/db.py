@@ -67,9 +67,6 @@ def init_db() -> None:
       description TEXT,
       completed INTEGER NOT NULL DEFAULT 0,
       due_at TEXT,
-      ticktick_id TEXT,
-      ticktick_etag TEXT,
-      source TEXT NOT NULL DEFAULT 'local',
       folder_id INTEGER REFERENCES folders(id) ON DELETE SET NULL,
       tags_json TEXT NOT NULL DEFAULT '[]',
       pinned INTEGER NOT NULL DEFAULT 0,
@@ -81,7 +78,6 @@ def init_db() -> None:
     );
     CREATE INDEX IF NOT EXISTS idx_todos_completed ON todos(completed);
     CREATE INDEX IF NOT EXISTS idx_todos_created_at ON todos(created_at);
-    CREATE INDEX IF NOT EXISTS idx_todos_ticktick_id ON todos(ticktick_id);
 
     CREATE TABLE IF NOT EXISTS memos (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -241,7 +241,7 @@ def list_feed(
 
             todo_rows = conn.execute(
                 f"""
-                SELECT id, title, description, completed, due_at, ticktick_id, source, folder_id,
+                SELECT id, title, description, completed, due_at, folder_id,
                        tags_json, pinned, sort_order, archived_at, deleted_at, created_at, updated_at
                 FROM todos
                 WHERE {' AND '.join(clauses)}
@@ -259,8 +259,6 @@ def list_feed(
                         description=row["description"],
                         completed=bool(row["completed"]),
                         due_at=_dt_from_db(row["due_at"]),
-                        ticktick_id=row["ticktick_id"],
-                        source=row["source"],
                         folder_id=row["folder_id"],
                         tags=tags_from_json(row["tags_json"]),
                         pinned=bool(row["pinned"]),
@@ -414,7 +412,7 @@ def list_todos(
             params.append(f'%"{clean}"%')
 
     sql = f"""
-      SELECT id, title, description, completed, due_at, ticktick_id, source, folder_id, tags_json, pinned, sort_order, archived_at, deleted_at, created_at, updated_at
+      SELECT id, title, description, completed, due_at, folder_id, tags_json, pinned, sort_order, archived_at, deleted_at, created_at, updated_at
       FROM todos
       WHERE {' AND '.join(clauses)}
       ORDER BY pinned DESC, sort_order DESC, created_at DESC
@@ -435,8 +433,6 @@ def list_todos(
                 description=row["description"],
                 completed=bool(row["completed"]),
                 due_at=_dt_from_db(row["due_at"]),
-                ticktick_id=row["ticktick_id"],
-                source=row["source"],
                 folder_id=row["folder_id"],
                 tags=tags_from_json(row["tags_json"]),
                 pinned=bool(row["pinned"]),
@@ -454,19 +450,16 @@ def list_todos(
 def create_todo(payload: TodoCreate) -> Todo:
     created_at = now_db_timestamp()
     sort_order = datetime.fromisoformat(created_at).timestamp()
-    source = (payload.source or "local").strip() or "local"
     with db() as conn:
         cur = conn.execute(
             """
-            INSERT INTO todos (title, description, completed, due_at, ticktick_id, source, folder_id, tags_json, sort_order, created_at, updated_at)
-            VALUES (?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO todos (title, description, completed, due_at, folder_id, tags_json, sort_order, created_at, updated_at)
+            VALUES (?, ?, 0, ?, ?, ?, ?, ?, ?)
             """,
             (
                 payload.title,
                 payload.description,
                 _dt_to_db(payload.due_at),
-                payload.ticktick_id,
-                source,
                 payload.folder_id,
                 tags_to_json(payload.tags),
                 sort_order,
@@ -477,7 +470,7 @@ def create_todo(payload: TodoCreate) -> Todo:
         todo_id = int(cur.lastrowid)
         row = conn.execute(
             """
-            SELECT id, title, description, completed, due_at, ticktick_id, source, folder_id, tags_json, pinned, sort_order, archived_at, deleted_at, created_at, updated_at
+            SELECT id, title, description, completed, due_at, folder_id, tags_json, pinned, sort_order, archived_at, deleted_at, created_at, updated_at
             FROM todos WHERE id = ?
             """,
             (todo_id,),
@@ -490,8 +483,6 @@ def create_todo(payload: TodoCreate) -> Todo:
         description=row["description"],
         completed=bool(row["completed"]),
         due_at=_dt_from_db(row["due_at"]),
-        ticktick_id=row["ticktick_id"],
-        source=row["source"],
         folder_id=row["folder_id"],
         tags=tags_from_json(row["tags_json"]),
         pinned=bool(row["pinned"]),
@@ -508,7 +499,7 @@ def get_todo(todo_id: int) -> Todo:
     with db() as conn:
         row = conn.execute(
             """
-            SELECT id, title, description, completed, due_at, ticktick_id, source, folder_id, tags_json, pinned, sort_order, archived_at, deleted_at, created_at, updated_at
+            SELECT id, title, description, completed, due_at, folder_id, tags_json, pinned, sort_order, archived_at, deleted_at, created_at, updated_at
             FROM todos WHERE id = ?
             """,
             (todo_id,),
@@ -522,8 +513,6 @@ def get_todo(todo_id: int) -> Todo:
         description=row["description"],
         completed=bool(row["completed"]),
         due_at=_dt_from_db(row["due_at"]),
-        ticktick_id=row["ticktick_id"],
-        source=row["source"],
         folder_id=row["folder_id"],
         tags=tags_from_json(row["tags_json"]),
         pinned=bool(row["pinned"]),
@@ -558,12 +547,6 @@ def update_todo(todo_id: int, payload: TodoUpdate) -> Todo:
     if "due_at" in fields_set:
         fields.append("due_at = ?")
         params.append(_dt_to_db(payload.due_at))
-    if "ticktick_id" in fields_set:
-        fields.append("ticktick_id = ?")
-        params.append(payload.ticktick_id)
-        source = (payload.source or "local").strip() or "local"
-        fields.append("source = ?")
-        params.append(source)
     if "folder_id" in fields_set:
         fields.append("folder_id = ?")
         params.append(payload.folder_id)
@@ -598,7 +581,7 @@ def update_todo(todo_id: int, payload: TodoUpdate) -> Todo:
             raise HTTPException(status_code=404, detail="Todo not found")
         row = conn.execute(
             """
-            SELECT id, title, description, completed, due_at, ticktick_id, source, folder_id, tags_json, pinned, sort_order, archived_at, deleted_at, created_at, updated_at
+            SELECT id, title, description, completed, due_at, folder_id, tags_json, pinned, sort_order, archived_at, deleted_at, created_at, updated_at
             FROM todos WHERE id = ?
             """,
             (todo_id,),
@@ -611,8 +594,6 @@ def update_todo(todo_id: int, payload: TodoUpdate) -> Todo:
         description=row["description"],
         completed=bool(row["completed"]),
         due_at=_dt_from_db(row["due_at"]),
-        ticktick_id=row["ticktick_id"],
-        source=row["source"],
         folder_id=row["folder_id"],
         tags=tags_from_json(row["tags_json"]),
         pinned=bool(row["pinned"]),

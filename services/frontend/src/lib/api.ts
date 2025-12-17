@@ -63,8 +63,6 @@ export interface Todo extends BaseItem {
   description: string | null;
   completed: boolean;
   due_at: string | null;
-  ticktick_id?: string | null;
-  source?: string;
   pinned: boolean;
   archived_at: string | null;
 }
@@ -177,7 +175,7 @@ export const createTodo = async (payload: Partial<Todo>) => {
   return { ...data, type: 'todo' as const };
 };
 
-export type TodoPatch = Partial<Pick<Todo, 'title' | 'description' | 'completed' | 'due_at' | 'ticktick_id' | 'source' | 'folder_id' | 'tags'>> & {
+export type TodoPatch = Partial<Pick<Todo, 'title' | 'description' | 'completed' | 'due_at' | 'folder_id' | 'tags'>> & {
   pinned?: boolean;
   sort_order?: number | null;
   archived?: boolean;

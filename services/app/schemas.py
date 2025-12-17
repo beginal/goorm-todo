@@ -11,8 +11,6 @@ class TodoCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     description: str | None = None
     due_at: datetime | None = None
-    ticktick_id: str | None = None
-    source: str | None = None
     folder_id: int | None = None
     tags: list[str] = Field(default_factory=list, max_length=50)
 
@@ -50,8 +48,6 @@ class TodoUpdate(BaseModel):
     description: str | None = None
     completed: bool | None = None
     due_at: datetime | None = None
-    ticktick_id: str | None = None
-    source: str | None = None
     folder_id: int | None = None
     tags: list[str] | None = None
     pinned: bool | None = None
@@ -65,8 +61,6 @@ class Todo(BaseModel):
     description: str | None
     completed: bool
     due_at: datetime | None
-    ticktick_id: str | None
-    source: str
     folder_id: int | None
     tags: list[str]
     pinned: bool = False

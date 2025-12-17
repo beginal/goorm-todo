@@ -1,0 +1,19 @@
+services:
+  mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile.mcp
+    restart: unless-stopped
+    environment:
+      HOME_TODO_MEMO_BASE_URL: http://app:8000
+      HOME_TODO_MEMO_API_KEY: ${APP_API_KEY:-}
+      # Optional: protect the MCP endpoint itself (Authorization: Bearer <token>)
+      GOORM_MCP_BEARER_TOKEN: ${GOORM_MCP_BEARER_TOKEN:-}
+      # Public base URL (no trailing slash), used for auth metadata when GOORM_MCP_BEARER_TOKEN is set
+      GOORM_MCP_PUBLIC_URL: ${GOORM_MCP_PUBLIC_URL:-}
+      FASTMCP_HOST: 0.0.0.0
+      FASTMCP_PORT: 8090
+    ports:
+      - "${MCP_BIND:-127.0.0.1}:${MCP_PORT:-8090}:8090"
+    depends_on:
+      - app
