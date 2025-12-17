@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>goorm</title>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://npmcdn.com/flatpickr/dist/l10n/ko.js"></script>
+    <link rel="stylesheet" href="/styles.css" />
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  </head>
+  <body>
+    <!-- App Container -->
+    <div class="app-layout">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="brand">
+          <h1>goorm</h1>
+          <span class="muted" style="font-size: 12px; font-weight: 500;">Light</span>
+        </div>
+        
+        <nav class="nav-menu">
+          <div class="nav-group">
+            <label>General</label>
+            <button class="nav-item active" data-folder="all">
+              <i class="ph ph-squares-four"></i> 모든 항목
+            </button>
+            <button class="nav-item" data-folder="uncategorized">
+              <i class="ph ph-tray"></i> 분류되지 않음
+            </button>
+          </div>
+
+          <div class="nav-group">
+            <div class="nav-header">
+              <label>Folders</label>
+              <button id="addFolderBtn" class="icon-btn" title="폴더 추가"><i class="ph ph-plus"></i></button>
+            </div>
+            <div id="folderList" class="folder-list">
+              <!-- Folders injected here -->
+            </div>
+          </div>
+        </nav>
+
+        <div class="sidebar-footer">
+           <div class="apikey-status">
+             <i class="ph ph-circle"></i>
+             <span id="apiKeyStatus">API Key required</span>
+           </div>
+           <button id="configBtn" class="icon-btn"><i class="ph ph-gear"></i></button>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <header class="top-bar">
+          <div class="header-row">
+             <div class="page-title">
+                <h2 id="currentViewName">모든 항목</h2>
+             </div>
+             <div class="filter-bar">
+                <button class="filter-btn active" data-filter="all">전체</button>
+                <button class="filter-btn" data-filter="todo">할 일</button>
+                <button class="filter-btn" data-filter="memo">메모</button>
+             </div>
+          </div>
+
+          <!-- Inline Input Section -->
+          <div class="input-section">
+             <div class="input-tabs">
+                <button class="input-tab active" data-target="todoInputForm">할 일 작성</button>
+                <button class="input-tab" data-target="memoInputForm">메모 작성</button>
+             </div>
+
+             <!-- Todo Input Form -->
+             <form id="todoInputForm" class="input-form active">
+                <input name="title" class="input-main" placeholder="할 일을 입력하세요..." required autocomplete="off" />
+                <div class="input-actions">
+                   <div class="input-options">
+                      <!-- Date Toggle -->
+                      <button type="button" class="action-icon" id="todoDateBtn" title="날짜 선택">
+                        <i class="ph ph-calendar-plus"></i>
+                      </button>
+                      <input type="datetime-local" name="due_at" id="todoDateInput" class="hidden-input" />
+
+                      <!-- Folder Popover -->
+                      <div class="popover-container">
+                          <button type="button" class="action-icon" id="todoFolderBtn" title="폴더 선택">
+                            <i class="ph ph-folder"></i>
+                          </button>
+                          <input type="hidden" name="folder_id" id="todoFolderInput" />
+                          <div class="popover" id="todoFolderPopover">
+                              <!-- Injected via JS -->
+                          </div>
+                      </div>
+                   </div>
+                   <button type="submit" class="btn primary sm">추가</button>
+                </div>
+             </form>
+             
+             <!-- Memo Input Form -->
+             <form id="memoInputForm" class="input-form">
+                <!-- Title removed, implicit in content -->
+                <textarea name="content" class="input-main" placeholder="메모 내용을 입력하세요..." required></textarea>
+                <div class="input-actions">
+                   <div class="input-options">
+                      <!-- Folder Popover -->
+                      <div class="popover-container">
+                          <button type="button" class="action-icon" id="memoFolderBtn" title="폴더 선택">
+                            <i class="ph ph-folder"></i>
+                          </button>
+                          <input type="hidden" name="folder_id" id="memoFolderInput" />
+                          <div class="popover" id="memoFolderPopover">
+                              <!-- Injected via JS -->
+                          </div>
+                      </div>
+
+                      <!-- Tags (keep as text input for now, maybe icon later but user didn't ask) -->
+                      <div style="display:flex; align-items:center; margin-left:8px;">
+                        <i class="ph ph-hash" style="color:var(--text-muted); font-size:16px;"></i>
+                        <input name="tags" class="input-select" placeholder="태그" autocomplete="off" style="width: 80px;" />
+                      </div>
+                   </div>
+                   <button type="submit" class="btn primary sm">저장</button>
+                </div>
+             </form>
+          </div>
+        </header>
+
+        <!-- Unified Feed -->
+        <div id="mainFeed" class="feed-container">
+           <!-- Items injected here -->
+        </div>
+      </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="folderModal" class="modal">
+        <div class="modal-content">
+          <h3>폴더 추가</h3>
+          <form id="folderForm">
+            <input name="name" class="modal-input" placeholder="폴더 이름" required />
+            <div class="modal-actions">
+              <button type="button" class="btn secondary" onclick="closeModal('folderModal')">취소</button>
+              <button type="submit" class="btn primary">생성</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+    <div id="configModal" class="modal">
+      <div class="modal-content">
+        <h3>설정</h3>
+        <label>
+            API Key
+            <input id="apiKeyInput" class="modal-input" type="password" placeholder="API Key 입력" />
+        </label>
+        <div class="modal-actions">
+            <button type="button" class="btn secondary" onclick="closeModal('configModal')">닫기</button>
+            <button type="button" id="saveApiKeyBtn" class="btn primary">저장</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="/app.js"></script>
+    <script>
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('open');
+        }
+        
+        // Input Tab Switching
+        document.querySelectorAll('.input-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.input-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.input-form').forEach(f => f.classList.remove('active'));
+                
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.target).classList.add('active');
+            });
+        });
+
+        // Filter Tab Switching
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+           btn.addEventListener('click', () => {
+              document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+              btn.classList.add('active');
+              // Trigger unified load logic in app.js via global function or event
+              if(window.setFilterType) window.setFilterType(btn.dataset.filter);
+           });
+        });
+    </script>
+  </body>
+</html>

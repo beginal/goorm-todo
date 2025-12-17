@@ -1,0 +1,101 @@
+@import "tailwindcss";
+@config "../tailwind.config.js";
+
+@layer base {
+  :root {
+    /* Brand Colors */
+    --color-primary: 59 130 246; /* Blue 500 */
+    --color-primary-foreground: 255 255 255;
+
+    /* Semantic Colors */
+    --color-danger: 239 68 68; /* Red 500 */
+    --color-success: 34 197 94; /* Green 500 */
+    --color-warning: 234 179 8; /* Yellow 500 */
+
+    /* Neutral / Surface */
+    --color-background: 255 255 255;
+    --color-surface: 248 250 252; /* Slate 50 */
+    --color-border: 226 232 240; /* Slate 200 */
+    
+    /* Text */
+    --color-text-primary: 15 23 42; /* Slate 900 */
+    --color-text-secondary: 100 116 139; /* Slate 500 */
+    --color-text-tertiary: 148 163 184; /* Slate 400 */
+
+    /* Tag palette (fixed 10 colors) */
+    --tag-0: #ef4444;
+    --tag-1: #f97316;
+    --tag-2: #f59e0b;
+    --tag-3: #84cc16;
+    --tag-4: #10b981;
+    --tag-5: #06b6d4;
+    --tag-6: #3b82f6;
+    --tag-7: #6366f1;
+    --tag-8: #8b5cf6;
+    --tag-9: #d946ef;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --color-background: 10 10 12; /* near-black */
+    --color-surface: 24 24 27; /* zinc 900-ish */
+    --color-border: 63 63 70; /* zinc 700 */
+
+    --color-text-primary: 244 244 245; /* zinc 100 */
+    --color-text-secondary: 161 161 170; /* zinc 400 */
+    --color-text-tertiary: 113 113 122; /* zinc 500 */
+  }
+
+  body {
+    background-color: rgb(var(--color-background));
+    color: rgb(var(--color-text-primary));
+    font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
+
+/* Markdown (memo) */
+.markdown-body {
+  @apply leading-snug;
+}
+.markdown-body :where(p, ul, ol, pre, blockquote) {
+  @apply m-0;
+}
+.markdown-body > * + * {
+  /* Make intentional blank lines (double newlines) feel like a real empty line. */
+  margin-top: 1.375em;
+}
+.markdown-body ul {
+  @apply list-disc list-outside ml-4;
+}
+.markdown-body ol {
+  @apply list-decimal list-outside ml-4;
+}
+.markdown-body li {
+  @apply my-0.5;
+}
+.markdown-body li.md-blank {
+  list-style: none;
+  min-height: 1.375em;
+}
+.markdown-body li.md-blank::marker {
+  content: '';
+}
+.markdown-body :where(ul.md-loose, ol.md-loose) > li {
+  @apply my-0;
+}
+.markdown-body :where(ul.md-loose, ol.md-loose) > li + li {
+  /* Loose lists come from blank lines between items. Preserve that gap. */
+  margin-top: 1.375em;
+}
+.markdown-body li > p {
+  @apply my-0;
+}
+.markdown-body li > p + p {
+  margin-top: 1.375em;
+}

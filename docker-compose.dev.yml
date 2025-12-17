@@ -1,0 +1,55 @@
+services:
+  app:
+    build:
+      context: ./services/app
+    restart: unless-stopped
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    ports:
+      - "${APP_PORT:-8088}:8000"
+    environment:
+      SQLITE_PATH: /data/app.db
+      APP_API_KEY: ${APP_API_KEY:-}
+      DELETE_CONFIRM_TTL_SECONDS: ${DELETE_CONFIRM_TTL_SECONDS:-600}
+      TRASH_RETENTION_DAYS: ${TRASH_RETENTION_DAYS:-15}
+      TZ: ${TZ:-Asia/Seoul}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Seoul}
+    volumes:
+      - ./data:/data
+      - ./services/app:/app
+
+  worker:
+    profiles: ["worker"]
+    build:
+      context: ./services/app
+    restart: unless-stopped
+    command: ["python", "worker.py"]
+    environment:
+      SQLITE_PATH: /data/app.db
+      APP_API_KEY: ${APP_API_KEY:-}
+      APP_BASE_URL: http://app:8000
+      SYNC_INTERVAL_SECONDS: ${SYNC_INTERVAL_SECONDS:-300}
+      TICKTICK_ENABLED: ${TICKTICK_ENABLED:-false}
+      TICKTICK_SYNC_DIRECTION: ${TICKTICK_SYNC_DIRECTION:-pull}
+      TICKTICK_CALDAV_URL: ${TICKTICK_CALDAV_URL:-}
+      TICKTICK_USERNAME: ${TICKTICK_USERNAME:-}
+      TICKTICK_PASSWORD: ${TICKTICK_PASSWORD:-}
+      TRASH_RETENTION_DAYS: ${TRASH_RETENTION_DAYS:-15}
+      TZ: ${TZ:-Asia/Seoul}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Seoul}
+    volumes:
+      - ./data:/data
+      - ./services/app:/app
+    depends_on:
+      - app
+
+  frontend:
+    image: node:20
+    working_dir: /app
+    volumes:
+      - ./services/frontend:/app
+      - /app/node_modules
+    ports:
+      - "3000:3000"
+    command: sh -c "npm install && npm run dev"
+    environment:
+      - CHOKIDAR_USEPOLLING=true
